@@ -86,6 +86,10 @@ The application prints an order summary followed by a payment confirmation. Curr
 - Wallet payments are declined when the balance is insufficient; successful payments reduce the balance
 - Unit tests for order, item, service, summary printing, and payment methods
 
+## Payment Design
+
+`OrderService` processes payments through the shared `PaymentMethod` abstraction, so it does not need a separate branch for each rail. Each payment rail owns its processing behavior. To add another rail, add a payment class and tests, then select it in `PayNestApplication` if it should be used by the demo; the order calculation and checkout flow do not need rail-specific changes.
+
 ## Author
 
 Tshepo Sekobile

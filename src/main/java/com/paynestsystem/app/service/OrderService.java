@@ -20,7 +20,11 @@ public class OrderService {
         }
 
         BigDecimal total = order.calculateTotal();
-        return new PaymentProcessor().processPayment(paymentMethod, total);
+        boolean paymentSuccessful = new PaymentProcessor().processPayment(paymentMethod, total);
+        if (paymentSuccessful) {
+            System.out.println("Order completed successfully.");
+        }
+        return paymentSuccessful;
     }
 
     public OrderSummary createOrderSummary(Order order) {

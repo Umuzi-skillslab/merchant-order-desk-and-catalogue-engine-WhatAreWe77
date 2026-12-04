@@ -14,7 +14,9 @@ import com.paynestsystem.app.rules.FallbackRule;
 import com.paynestsystem.app.rules.RoutingRule;
 
 /**
- * Routes transactions using rules ordered by priority.
+ * Routes transactions using rules ordered by ascending priority, then fully-qualified
+ * class name as a deterministic tie-breaker. Provider selection is configuration-
+ * owned, so adding a provider does not require changing the routing loop.
  */
 public class DefaultRoutingEngine implements RoutingEngine {
 

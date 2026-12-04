@@ -3,7 +3,7 @@ package com.paynestsystem.app.providers;
 import com.paynestsystem.app.domain.Transaction;
 
 /**
- * External payment rail / PSP abstraction (Capstone 3 — students implement integration).
+ * External payment rail abstraction.
  */
 public interface PaymentProvider {
 
@@ -11,7 +11,7 @@ public interface PaymentProvider {
      * Attempts to process the transaction through this provider.
      *
      * @param transaction the transaction to process
-     * @return true if processing succeeded (placeholder contract)
+     * @return true if processing succeeded
      */
     boolean process(Transaction transaction);
 

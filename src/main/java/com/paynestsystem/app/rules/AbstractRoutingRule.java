@@ -2,7 +2,7 @@ package com.paynestsystem.app.rules;
 
 import com.paynestsystem.app.routing.RoutingConfig;
 /**
- * Optional base for routing rules — shared priority wiring only (Capstone 3 skeleton).
+ * Shared priority and routing configuration base for routing rules.
  */
 public abstract class AbstractRoutingRule implements RoutingRule {
 

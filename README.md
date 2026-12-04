@@ -1,99 +1,112 @@
-# PayNest — Merchant Order Desk & Catalogue Engine
+# PayNest - Merchant Order Desk & Catalogue Engine
 
-A Java console application for managing customers, products, and orders, with a sample payment-processing flow.
+PayNest is a Java console application for creating and summarizing orders, processing payments, evaluating transaction risk, and routing payments through provider policies.
 
 ## Overview
 
-PayNest models a simplified order management system. It creates an order for a customer, prints an invoice-style summary, and processes the order total through a selectable payment method. The demo application currently uses a card payment with placeholder details.
+The application supports customer, product, order, transaction, payment method, risk, and routing domain models. Transactions use `BigDecimal` for currency calculations and `double` only at external boundaries.
 
-## Tech Stack
+The project uses:
 
-- **Language:** Java
-- **Build Tool:** Apache Maven
-- **Base package:** `com.paynestsystem.app`
-- **Java version:** 21
-
-## Project Structure
-
-```text
-src/main/java/com/paynestsystem/app/
-├── app/
-│   └── PayNestApplication.java
-├── domain/
-│   ├── Customer.java
-│   ├── Order.java
-│   ├── OrderItem.java
-│   └── Product.java
-├── payment/
-│   ├── BuyNowPayLater.java
-│   ├── CardPayment.java
-│   ├── EftPayment.java
-│   ├── PaymentMethod.java
-│   ├── PaymentProcessor.java
-│   └── WalletPayment.java
-└── service/
-    ├── OrderService.java
-    ├── OrderSummary.java
-    └── OrderSummaryPrinter.java
-
-src/test/java/
-├── com/paynestsystem/
-│   └── PaymentMethodTest.java
-└── com/paynestsystem/app/
-    ├── OrderTest.java
-    ├── OrderItemTest.java
-    ├── OrderServiceTest.java
-    └── OrderSummaryPrinterTest.java
-```
+- Java 21
+- Apache Maven
+- JUnit 5
 
 ## Prerequisites
 
 - Java JDK 21
-- Apache Maven 3.9+
+- Apache Maven 3.9 or newer
 
-## Getting Started
+## Setup
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Umuzi-skillslab/merchant-order-desk-and-catalogue-engine-WhatAreWe77.git
-   ```
+```powershell
+git clone https://github.com/Umuzi-skillslab/merchant-order-desk-and-catalogue-engine-WhatAreWe77.git
+cd merchant-order-desk-and-catalogue-engine-WhatAreWe77
+mvn clean test
+```
 
-2. Compile the project:
-   ```bash
-   mvn compile
-   ```
+Run the console application:
 
-3. Run tests:
-   ```bash
-   mvn test
-   ```
+```powershell
+mvn exec:java
+```
 
-4. Run the application:
-   ```bash
-   mvn exec:java
-   ```
+## Main Usage
 
-The application prints an order summary followed by a payment confirmation. Currency values are displayed with two decimal places using South African locale formatting.
+The application creates a sample customer and order, prints an invoice summary, and processes the order using a wallet payment. Currency values are displayed with two decimal places.
 
 ## Features
 
-- Customer and product domain models
-- Order creation and line-item handling
-- Order summary generation through `OrderService`
-- Locale-aware South African currency formatting
-- Payment method abstraction with card, EFT, wallet, and buy-now-pay-later implementations
-- Payment processing that validates positive amounts and reports the payment type and amount
-- Wallet payments are declined when the balance is insufficient; successful payments reduce the balance
-- Unit tests for order, item, service, summary printing, and payment methods
+- Customer, product, order, and transaction models
+- Order and invoice summary generation
+- Card, EFT, wallet, and buy-now-pay-later payment methods
+- Priority-ordered routing rules
+- Configurable amount thresholds and supported banks
+- Provider availability and fallback handling
+- Amount-based and bank transaction-frequency risk evaluation
+- Structured routing audit records
+- JUnit tests for orders, payments, risk, and routing
 
-## Payment Design
+## Provider Simulations
 
-`OrderService` processes payments through the shared `PaymentMethod` abstraction, so it does not need a separate branch for each rail. Each payment rail owns its processing behavior. To add another rail, add a payment class and tests, then select it in `PayNestApplication` if it should be used by the demo; the order calculation and checkout flow do not need rail-specific changes.
+### Provider A
 
-## Author
+- Uses a seeded, reproducible random decline pattern
+- Rejects amounts below R1.00
+- Can be marked unavailable
 
-Tshepo Sekobile
+### Provider B
 
-## License
+- Rejects amounts above R10,000.00
+- Can be marked unavailable
 
-This project is for educational purposes as part of a capstone.
+Provider availability is independent of provider processing. A provider marked unavailable cannot be selected, while `process(Transaction)` determines whether the selected provider accepts or rejects the transaction.
+
+## Risk Evaluation
+
+`BasicRiskEvaluator` evaluates transactions using:
+
+- Below R1,000: `LOW`
+- R1,000 or more: `MEDIUM`
+- R10,000 or more: `HIGH`
+- Three bank attempts within ten minutes: `MEDIUM`
+- Five bank attempts within ten minutes: `HIGH`
+
+The amount tier establishes the base risk, and velocity history is tracked separately for each bank.
+
+## Payment Routing
+
+Routing rules are consulted in ascending priority:
+
+1. `AmountRoutingRule`
+2. `BankSupportRule`
+3. `FallbackRule`
+
+- Unsupported banks are rejected before fallback is evaluated.
+- Amount rules handle configured low and high thresholds.
+- Bank-support rules route eligible supported-bank transactions to the configured provider.
+- The fallback rule handles supported banks when no primary rule qualifies.
+
+## Example Decision Traces
+
+Run the routing demonstration:
+
+```powershell
+mvn compile
+java -cp target\classes com.paynestsystem.app.routing.RoutingDemo
+```
+
+```text
+[Scenario=LOW-AMOUNT] provider=ProviderB fallback=false processing=SUCCESS
+[Scenario=UNSUPPORTED-BANK] provider=none fallback=false processing=NOT_ATTEMPTED
+```
+
+## Testing
+
+Run the complete test suite:
+
+```powershell
+mvn clean test
+```
+
+The suite covers order behavior, payment methods, risk thresholds and velocity, and routing scenarios.

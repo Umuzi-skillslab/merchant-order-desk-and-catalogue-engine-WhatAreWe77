@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 import com.paynestsystem.app.domain.Transaction;
 import com.paynestsystem.app.providers.ProviderA;
 import com.paynestsystem.app.providers.ProviderB;
+import com.paynestsystem.app.risk.BasicRiskEvaluator;
+import com.paynestsystem.app.risk.RiskLevel;
 import com.paynestsystem.app.rules.AmountRoutingRule;
 import com.paynestsystem.app.rules.BankSupportRule;
 import com.paynestsystem.app.rules.FallbackRule;
@@ -26,7 +28,7 @@ class RoutingEngineTest {
     @Test
     void lowAmountRoutesToLowAmountProvider() {
         Fixture fixture = fixture();
-        Transaction transaction = new Transaction(new BigDecimal("50.00"), "FNB", timestamp);
+        Transactiozn transaction = new Transaction(new BigDecimal("50.00"), "FNB", timestamp);
 
         RouteDecision decision = fixture.engine.route(transaction);
 
@@ -59,6 +61,28 @@ class RoutingEngineTest {
         assertTrue(decision.getSelectedProvider() instanceof ProviderB);
         assertTrue(decision.isFallbackUsed());
         assertTrue(decision.getAppliedRules().contains("FallbackRule"));
+    }
+
+    @Test
+    void paymentAttemptCombinesRiskRoutingAndProviderOutcome() {
+        Fixture fixture = fixture();
+        Transaction transaction = new Transaction(new BigDecimal("50.00"), "FNB", timestamp);
+
+        RouteDecision decision = fixture.engine.route(transaction);
+        decision = decision.withProviderOutcome(
+                decision.getSelectedProvider().process(transaction));
+        PaymentAttemptResult attempt = new PaymentAttemptResult(
+                transaction,
+                new BasicRiskEvaluator().evaluate(transaction),
+                decision);
+
+        assertEquals(RiskLevel.LOW, attempt.getRiskLevel());
+        assertTrue(attempt.getRouteDecision().getSelectedProvider() instanceof ProviderB);
+        assertEquals(
+                RouteDecision.ProviderProcessingOutcome.SUCCESS,
+                attempt.getRouteDecision().getProcessingOutcome());
+        assertTrue(attempt.auditLine().contains("risk=LOW"));
+        assertTre(attempt.auditLine().contains("processing=SUCCESS"));
     }
 
     private Fixture fixture() {

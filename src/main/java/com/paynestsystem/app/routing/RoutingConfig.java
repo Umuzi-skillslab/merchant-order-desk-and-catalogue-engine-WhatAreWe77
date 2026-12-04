@@ -10,7 +10,7 @@ public class RoutingConfig {
 
     private final BigDecimal highValueThreshold;
     private final BigDecimal lowValueThreshold;
-    private final Set<String> supportedBanks;
+    private final Set<String> supportBanks;
 
     private final PaymentProvider amountHighProvider;
     private final PaymentProvider amountLowProvider;
@@ -28,7 +28,7 @@ public class RoutingConfig {
 
         this.highValueThreshold = Objects.requireNonNull( highValueThreshold);
         this.lowValueThreshold = Objects.requireNonNull(lowValueThreshold);
-        this.supportedBanks = Set.copyOf(Objects.requireNonNull(supportedBanks));
+        this.supportBanks = Set.copyOf(Objects.requireNonNull(supportedBanks));
         this.amountHighProvider = Objects.requireNonNull(amountHighProvider);
         this.amountLowProvider = Objects.requireNonNull(amountLowProvider);
         this.bankSupportProvider = Objects.requireNonNull(bankSupportedProvider);
@@ -46,7 +46,7 @@ public class RoutingConfig {
         return lowValueThreshold;
     }
     public Set<String> getSupportedBanks() {
-        return supportedBanks;
+        return supportBanks;
     }
     public PaymentProvider getAmountHighProvider() {
         return amountHighProvider;
@@ -61,4 +61,3 @@ public class RoutingConfig {
         return fallbackProvider;
     }
 }
-

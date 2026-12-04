@@ -6,7 +6,17 @@ package com.paynestsystem.app.routing;
 public class DecisionLogger {
 
     public void log(RouteDecision decision) {
-        System.out.println("[RouteDecision] reason=" + decision.getReason()
-                + " fallback=" + decision.isFallbackUsed());
+        if (decision == null) {
+            throw new IllegalArgumentException("RouteDecision is required");
+        }
+
+        String provider = decision.getSelectedProvider() == null
+                ? "none"
+                : decision.getSelectedProvider().getClass().getSimpleName();
+        System.out.println("[RouteDecision]"
+                + " provider=" + provider
+                + " fallback=" + decision.isFallbackUsed()
+                + " appliedRules=" + decision.getAppliedRules()
+                + " reason=\"" + decision.getReason() + "\"");
     }
 }

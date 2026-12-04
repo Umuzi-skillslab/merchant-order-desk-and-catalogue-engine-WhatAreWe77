@@ -21,8 +21,9 @@ public class BankSupportRule extends AbstractRoutingRule {
         if (config == null) {
             throw new IllegalStateException("BankSupportRule requires a RoutingConfig");
         }
+        if (transaction == null) {
+            throw new IllegalArgumentException("Transaction is required");
+        }
         return config.getSupportedBanks().contains(transaction.getBank());
     }
 }
-
-// TODO: Check transaction.getBank() against supported banks per provider

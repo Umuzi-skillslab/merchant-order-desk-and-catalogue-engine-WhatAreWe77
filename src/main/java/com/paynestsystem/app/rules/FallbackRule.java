@@ -1,6 +1,7 @@
 package com.paynestsystem.app.rules;
 
 import com.paynestsystem.app.domain.Transaction;
+import com.paynestsystem.app.routing.RoutingConfig;
 
 /**
  * Terminal rule. It is consulted only after every earlier rule has declined,
@@ -17,10 +18,18 @@ public class FallbackRule extends AbstractRoutingRule {
         super(priority);
     }
 
+    public FallbackRule(int priority, RoutingConfig config) {
+        super(priority, config);
+    }
+
     @Override
     public boolean matches(Transaction transaction) {
-        return true;
+        if (transaction == null) {
+            throw new IllegalArgumentException("Transaction is required");
+        }
+        if (config == null) {
+            return true;
+        }
+        return config.getSupportedBanks().contains(transaction.getBank());
     }
 }
-
-// TODO: Return true when fallback routing should apply

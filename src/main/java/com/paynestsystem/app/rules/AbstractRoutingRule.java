@@ -18,6 +18,10 @@ public abstract class AbstractRoutingRule implements RoutingRule {
         this.config = config;
     }
 
+    public RoutingConfig config() {
+        return config;
+    }
+
     @Override
     public final int priority() {
         return priority;

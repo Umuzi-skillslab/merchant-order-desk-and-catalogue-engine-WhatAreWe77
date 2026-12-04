@@ -19,9 +19,11 @@ public class AmountRoutingRule extends AbstractRoutingRule {
         if (config == null) {
             throw new IllegalStateException("AmountRoutingRule requires a RoutingConfig");
         }
+        if (transaction == null) {
+            throw new IllegalArgumentException("Transaction is required");
+        }
         return transaction.getAmount().compareTo(config.getHighValueThreshold()) > 0
                 || transaction.getAmount().compareTo(config.getLowValueThreshold()) < 0;
-        // TODO: Compare transaction.getAmount() against configured thresholds
     }
 }
 

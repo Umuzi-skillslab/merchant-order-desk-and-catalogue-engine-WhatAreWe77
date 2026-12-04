@@ -1,6 +1,7 @@
 package com.paynestsystem.app.rules;
 
 import com.paynestsystem.app.domain.Transaction;
+import com.paynestsystem.app.routing.RoutingConfig;
 
 /**
  * Example rule based on bank / rail support (Capstone 3 — students maintain allow-lists).
@@ -11,8 +12,17 @@ public class BankSupportRule extends AbstractRoutingRule {
         super(priority);
     }
 
+    public BankSupportRule(int priority, RoutingConfig config) {
+        super(priority, config);
+    }
+
     @Override
     public boolean matches(Transaction transaction) {
-        // TODO: Check transaction.getBank() against supported banks per provider
-        return false;
+        if (config == null) {
+            throw new IllegalStateException("BankSupportRule requires a RoutingConfig");
+        }
+        return config.getSupportedBanks().contains(transaction.getBank());
     }
+}
+
+// TODO: Check transaction.getBank() against supported banks per provider

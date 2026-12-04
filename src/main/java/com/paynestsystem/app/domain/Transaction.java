@@ -1,5 +1,7 @@
 package com.paynestsystem.app.domain;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 
 /**
@@ -7,17 +9,24 @@ import java.time.Instant;
  */
 public class Transaction {
 
-    private final double amount;
+    private final BigDecimal amount;
     private final String bank;
     private final Instant timestamp;
 
-    public Transaction(double amount, String bank, Instant timestamp) {
-        this.amount = amount;
+    public Transaction(BigDecimal amount, String bank, Instant timestamp) {
+        if (amount == null || bank == null || timestamp == null) {
+            throw new IllegalArgumentException("Bank/Amount/Timestamp required");
+        }
+        this.amount = amount.setScale(2, RoundingMode.HALF_EVEN);
         this.bank = bank;
         this.timestamp = timestamp;
     }
 
-    public double getAmount() {
+    public static Transaction of(double amount, String bank, Instant timestamp) {
+        return new Transaction(BigDecimal.valueOf(amount), bank, timestamp);
+    }
+
+    public BigDecimal getAmount() {
         return amount;
     }
 
@@ -27,5 +36,9 @@ public class Transaction {
 
     public Instant getTimestamp() {
         return timestamp;
+    }
+    
+    public double getAmountAsDouble() {
+        return amount.doubleValue();
     }
 }

@@ -1,6 +1,6 @@
 package com.paynestsystem.app.routing;
 
-import com.paynestsystem.domain.Transaction;
+import com.paynestsystem.app.domain.Transaction;
 
 /**
  * Chooses a payment provider for a transaction using configured rules (Capstone 3).

@@ -1,7 +1,6 @@
 package com.paynestsystem.app.rules;
 
 import com.paynestsystem.app.domain.Transaction;
-
 /**
  * A rule that may influence which payment provider is selected (Capstone 3).
  */

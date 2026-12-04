@@ -28,7 +28,7 @@ class RoutingEngineTest {
     @Test
     void lowAmountRoutesToLowAmountProvider() {
         Fixture fixture = fixture();
-        Transactiozn transaction = new Transaction(new BigDecimal("50.00"), "FNB", timestamp);
+        Transaction transaction = new Transaction(new BigDecimal("50.00"), "FNB", timestamp);
 
         RouteDecision decision = fixture.engine.route(transaction);
 
@@ -82,7 +82,7 @@ class RoutingEngineTest {
                 RouteDecision.ProviderProcessingOutcome.SUCCESS,
                 attempt.getRouteDecision().getProcessingOutcome());
         assertTrue(attempt.auditLine().contains("risk=LOW"));
-        assertTre(attempt.auditLine().contains("processing=SUCCESS"));
+        assertTrue(attempt.auditLine().contains("processing=SUCCESS"));
     }
 
     private Fixture fixture() {

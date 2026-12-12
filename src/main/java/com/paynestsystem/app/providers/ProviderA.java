@@ -27,6 +27,11 @@ public class ProviderA extends BasePaymentProvider {
     }
 
     @Override
+    public boolean canProcess(Transaction transaction) {
+        return transaction.getAmount().compareTo(MIN_AMOUNT) >= 0;
+    }
+
+    @Override
     public boolean process(Transaction transaction) {
         if (!isAvailable()) {
             return false;                                // documented: unavailable
@@ -34,7 +39,6 @@ public class ProviderA extends BasePaymentProvider {
         if (random.nextInt(10) == 0) {
             return false;                                // documented: intermittent decline
         }
-        // Business rule: A refuses sub-R1 charges.
-        return transaction.getAmount().compareTo(MIN_AMOUNT) >= 0;
+        return canProcess(transaction);
     }
 }

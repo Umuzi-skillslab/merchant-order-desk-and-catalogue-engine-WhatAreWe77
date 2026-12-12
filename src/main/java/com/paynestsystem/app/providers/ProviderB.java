@@ -24,12 +24,16 @@ public class ProviderB extends BasePaymentProvider {
     }
 
     @Override
+    public boolean canProcess(Transaction transaction) {
+        return transaction.getAmount().compareTo(MAX_AMOUNT) <= 0;
+    }
+
+    @Override
     public boolean process(Transaction transaction) {
         if (!isAvailable()) {
             return false;                                // documented: unavailable
         }
-        // Business rule: B refuses amounts above R10k.
-        return transaction.getAmount().compareTo(MAX_AMOUNT) <= 0;
+        return canProcess(transaction);
     }
 }
 

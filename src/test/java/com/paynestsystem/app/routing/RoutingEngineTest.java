@@ -64,6 +64,20 @@ class RoutingEngineTest {
     }
 
     @Test
+    void fallbackDoesNotSelectProviderThatCannotProcessAmount() {
+        Fixture fixture = fixture();
+        fixture.providerA.setAvailable(false);
+        Transaction transaction = new Transaction(new BigDecimal("12000.00"), "ABSA", timestamp);
+
+        RouteDecision decision = fixture.engine.route(transaction);
+
+        assertNull(decision.getSelectedProvider());
+        assertFalse(decision.isFallbackUsed());
+        assertTrue(decision.getReason().contains("No available provider can process"));
+        assertTrue(decision.getAppliedRules().contains("FallbackRule"));
+    }
+
+    @Test
     void paymentAttemptCombinesRiskRoutingAndProviderOutcome() {
         Fixture fixture = fixture();
         Transaction transaction = new Transaction(new BigDecimal("50.00"), "FNB", timestamp);
@@ -91,16 +105,12 @@ class RoutingEngineTest {
         RoutingConfig config = new RoutingConfig(
                 new BigDecimal("1000.00"),
                 new BigDecimal("100.00"),
-                Set.of("ABSA", "FNB", "CAPITEC"),
-                providerA,
-                providerB,
-                providerA,
-                providerB);
+                Set.of("ABSA", "FNB", "CAPITEC"));
 
         List<RoutingRule> rules = List.of(
-                new AmountRoutingRule(10, config),
-                new BankSupportRule(20, config),
-                new FallbackRule(30, config));
+                new AmountRoutingRule(10, config, providerA, providerB),
+                new BankSupportRule(20, config, providerA),
+                new FallbackRule(30, config, providerB));
 
         return new Fixture(
                 new DefaultRoutingEngine(rules, List.of(providerA, providerB)),

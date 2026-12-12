@@ -24,16 +24,12 @@ public class RoutingDemo {
         var config = new RoutingConfig(
                 new BigDecimal("1000.00"),
                 new BigDecimal("100.00"),
-                Set.of("ABSA", "FNB", "CAPITEC"),
-                providerA,
-                providerB,
-                providerA,
-                providerB);
+                Set.of("ABSA", "FNB", "CAPITEC"));
 
         List<RoutingRule> rules = List.of(
-                new AmountRoutingRule(10, config),
-                new BankSupportRule(20, config),
-                new FallbackRule(30, config));
+                new AmountRoutingRule(10, config, providerA, providerB),
+                new BankSupportRule(20, config, providerA),
+                new FallbackRule(30, config, providerB));
         var engine = new DefaultRoutingEngine(rules, List.of(providerA, providerB));
         var logger = new DecisionLogger();
         var riskEvaluator = new BasicRiskEvaluator();

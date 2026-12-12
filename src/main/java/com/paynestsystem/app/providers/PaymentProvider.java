@@ -16,6 +16,13 @@ public interface PaymentProvider {
     boolean process(Transaction transaction);
 
     /**
+     * @return true if this provider can process the transaction's characteristics
+     */
+    default boolean canProcess(Transaction transaction) {
+        return true;
+    }
+
+    /**
      * @return true if this provider is currently available for routing
      */
     boolean isAvailable();

@@ -2,8 +2,10 @@ package com.paynestsystem.app.routing;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 import com.paynestsystem.app.domain.Transaction;
 import com.paynestsystem.app.providers.PaymentProvider;
@@ -48,34 +50,71 @@ public class DefaultRoutingEngine implements RoutingEngine {
         Objects.requireNonNull(transaction, "Transaction is required");
 
         List<String> audit = new ArrayList<>();
+        Set<String> providerFailures = new LinkedHashSet<>();
         boolean bankSupported = config.getSupportedBanks().contains(transaction.getBank());
-        boolean matchedRule = false;
+        boolean primaryRuleMatched = false;
+        boolean primaryProviderUnavailable = false;
+        boolean primaryProviderIneligible = false;
+        boolean primaryProviderUnconfigured = false;
 
         if (!bankSupported) {
             return new RouteDecision(
                     null,
                     "Unsupported bank: " + transaction.getBank() + "; fallback does not apply",
-                    List.of("BankSupportRule"),
+                    List.of("BankSupportRule: rejected unsupported bank"),
                     false);
         }
 
         for (RoutingRule rule : rules) {
             if (!rule.matches(transaction)) {
+                audit.add(ruleName(rule) + ": no match");
                 continue;
             }
 
-            matchedRule = true;
-            audit.add(ruleName(rule));
             boolean isFallback = rule instanceof FallbackRule;
+            if (!isFallback) {
+                primaryRuleMatched = true;
+            }
             PaymentProvider chosen = rule.providerFor(transaction);
 
-            if (chosen == null || !chosen.isAvailable() || !chosen.canProcess(transaction)) {
+            if (chosen == null) {
+                audit.add(ruleName(rule) + ": matched; no provider configured");
+                providerFailures.add("No provider configured for " + ruleName(rule));
+                if (!isFallback) {
+                    primaryProviderUnconfigured = true;
+                }
                 continue;
             }
 
+            String providerName = chosen.getClass().getSimpleName();
+            if (!chosen.isAvailable()) {
+                audit.add(ruleName(rule) + ": matched; " + providerName + " unavailable");
+                providerFailures.add(providerName + " unavailable");
+                if (!isFallback) {
+                    primaryProviderUnavailable = true;
+                }
+                continue;
+            }
+
+            if (!chosen.canProcess(transaction)) {
+                audit.add(ruleName(rule) + ": matched; " + providerName + " cannot process transaction");
+                providerFailures.add(providerName + " cannot process transaction");
+                if (!isFallback) {
+                    primaryProviderIneligible = true;
+                }
+                continue;
+            }
+
+            audit.add(ruleName(rule) + ": matched; selected " + providerName);
             return new RouteDecision(
                     chosen,
-                    describe(rule, transaction)
+                    describe(
+                            rule,
+                            transaction,
+                            primaryRuleMatched,
+                            primaryProviderUnavailable,
+                            primaryProviderIneligible,
+                            primaryProviderUnconfigured)
                             + " [winner: " + ruleName(rule)
                             + ", priority: " + rule.priority()
                             + ", consulted=" + audit.size() + "]",
@@ -83,13 +122,19 @@ public class DefaultRoutingEngine implements RoutingEngine {
                     isFallback);
         }
 
-        String reason = matchedRule
-                ? "No available provider can process transaction"
-                : "No routing rule matched";
+        String reason = providerFailures.isEmpty()
+                ? "No routing rule matched"
+                : "No eligible provider: " + String.join("; ", providerFailures);
         return new RouteDecision(null, reason, audit, false);
     }
 
-    private String describe(RoutingRule rule, Transaction transaction) {
+    private String describe(
+            RoutingRule rule,
+            Transaction transaction,
+            boolean primaryRuleMatched,
+            boolean primaryProviderUnavailable,
+            boolean primaryProviderIneligible,
+            boolean primaryProviderUnconfigured) {
         if (rule instanceof AmountRoutingRule) {
             return transaction.getAmount().compareTo(config.getHighValueThreshold()) > 0
                     ? "amount " + transaction.getAmount() + " > high threshold " + config.getHighValueThreshold()
@@ -99,8 +144,19 @@ public class DefaultRoutingEngine implements RoutingEngine {
             return "bank '" + transaction.getBank() + "' supported; standard provider";
         }
         if (rule instanceof FallbackRule) {
-            return "fallback engaged: bank '" + transaction.getBank()
-                    + "' is supported but no primary rule qualified";
+            if (!primaryRuleMatched) {
+                return "fallback engaged: no primary rule matched for bank '" + transaction.getBank() + "'";
+            }
+            if (primaryProviderUnavailable) {
+                return "fallback engaged: a primary rule matched, but its provider was unavailable";
+            }
+            if (primaryProviderIneligible) {
+                return "fallback engaged: a primary rule matched, but its provider could not process the transaction";
+            }
+            if (primaryProviderUnconfigured) {
+                return "fallback engaged: a primary rule matched, but no provider was configured";
+            }
+            return "fallback engaged: no primary provider qualified";
         }
         return "rule matched";
     }

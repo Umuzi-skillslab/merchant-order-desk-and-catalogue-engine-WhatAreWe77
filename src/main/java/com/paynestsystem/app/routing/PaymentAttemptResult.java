@@ -47,7 +47,7 @@ public class PaymentAttemptResult {
                 + " provider=" + provider
                 + " fallback=" + routeDecision.isFallbackUsed()
                 + " processing=" + routeDecision.getProcessingOutcome()
-                + " appliedRules=" + routeDecision.getAppliedRules()
+                + " ruleChecks=" + routeDecision.getAppliedRules()
                 + " reason=\"" + routeDecision.getReason() + "\"";
     }
 }

@@ -69,6 +69,7 @@ public class RoutingDemo {
         PaymentAttemptResult attempt =
                 new PaymentAttemptResult(transaction, risk, decision);
 
+        logger.log(attempt.getRouteDecision());
         System.out.println("[Scenario=" + scenario + "] "
                 + attempt.auditLine());
     }

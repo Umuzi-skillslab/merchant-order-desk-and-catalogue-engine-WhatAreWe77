@@ -17,7 +17,7 @@ public class DecisionLogger {
                 + " provider=" + provider
                 + " fallback=" + decision.isFallbackUsed()
                 + " processing=" + decision.getProcessingOutcome()
-                + " appliedRules=" + decision.getAppliedRules()
+                + " ruleChecks=" + decision.getAppliedRules()
                 + " reason=\"" + decision.getReason() + "\"");
     }
 }

@@ -1,6 +1,7 @@
 package com.paynestsystem.app.rules;
 
 import com.paynestsystem.app.domain.Transaction;
+import com.paynestsystem.app.providers.PaymentProvider;
 import com.paynestsystem.app.routing.RoutingConfig;
 
 /**
@@ -8,12 +9,14 @@ import com.paynestsystem.app.routing.RoutingConfig;
  */
 public class BankSupportRule extends AbstractRoutingRule {
 
-    public BankSupportRule(int priority) {
-        super(priority);
-    }
-
-    public BankSupportRule(int priority, RoutingConfig config) {
-        super(priority, config);
+    public BankSupportRule(int priority, RoutingConfig config, PaymentProvider provider) {
+        super(priority, config, provider);
+        if (config == null) {
+            throw new IllegalArgumentException("BankSupportRule requires a RoutingConfig");
+        }
+        if (provider == null) {
+            throw new IllegalArgumentException("Bank support rule provider is required");
+        }
     }
 
     @Override

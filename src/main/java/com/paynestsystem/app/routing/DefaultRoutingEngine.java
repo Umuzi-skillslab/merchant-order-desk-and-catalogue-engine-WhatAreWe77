@@ -15,8 +15,8 @@ import com.paynestsystem.app.rules.RoutingRule;
 
 /**
  * Routes transactions using rules ordered by ascending priority, then fully-qualified
- * class name as a deterministic tie-breaker. Provider selection is configuration-
- * owned, so adding a provider does not require changing the routing loop.
+ * class name as a deterministic tie-breaker. Each rule selects its configured
+ * provider, so adding a rule or provider does not require changing the routing loop.
  */
 public class DefaultRoutingEngine implements RoutingEngine {
 
@@ -49,6 +49,7 @@ public class DefaultRoutingEngine implements RoutingEngine {
 
         List<String> audit = new ArrayList<>();
         boolean bankSupported = config.getSupportedBanks().contains(transaction.getBank());
+        boolean matchedRule = false;
 
         if (!bankSupported) {
             return new RouteDecision(
@@ -63,11 +64,12 @@ public class DefaultRoutingEngine implements RoutingEngine {
                 continue;
             }
 
+            matchedRule = true;
             audit.add(ruleName(rule));
             boolean isFallback = rule instanceof FallbackRule;
-            PaymentProvider chosen = providerFor(rule, transaction);
+            PaymentProvider chosen = rule.providerFor(transaction);
 
-            if (chosen == null) {
+            if (chosen == null || !chosen.isAvailable() || !chosen.canProcess(transaction)) {
                 continue;
             }
 
@@ -81,23 +83,10 @@ public class DefaultRoutingEngine implements RoutingEngine {
                     isFallback);
         }
 
-        return new RouteDecision(null, "No routing rule matched", audit, false);
-    }
-
-    private PaymentProvider providerFor(RoutingRule rule, Transaction transaction) {
-        PaymentProvider chosen = null;
-
-        if (rule instanceof AmountRoutingRule) {
-            chosen = transaction.getAmount().compareTo(config.getHighValueThreshold()) > 0
-                    ? config.getAmountHighProvider()
-                    : config.getAmountLowProvider();
-        } else if (rule instanceof BankSupportRule) {
-            chosen = config.getBankSupportedProvider();
-        } else if (rule instanceof FallbackRule) {
-            chosen = config.getFallbackProvider();
-        }
-
-        return chosen != null && chosen.isAvailable() ? chosen : null;
+        String reason = matchedRule
+                ? "No available provider can process transaction"
+                : "No routing rule matched";
+        return new RouteDecision(null, reason, audit, false);
     }
 
     private String describe(RoutingRule rule, Transaction transaction) {
